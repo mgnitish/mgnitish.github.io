@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>2027 – New Year, New Me</title>
+<meta name="claude:search" content="A resolution and daily habit tracker for 2027. Add goals, check them off each day, follow streaks and a 2027 calendar, write a journal and export calendar reminders. Black and antique gold design with a light mode.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Manrope:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);--bg:#0c0b09;--card:#1b1a17;--ink:#f5f1e6;--mute:#a7a193;--gold:#c5a05a;--line:#35322b;color-scheme:dark}
+:root[data-theme=light]{--bg:#fff;--card:#f3f2ee;--ink:#171614;--mute:#625e54;--gold:#866421;--line:#dcd8cd;color-scheme:light}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Manrope,system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px 16px 96px}h1,h2,.big{font-family:Fraunces,Georgia,serif;margin:0 0 8px}h2{font-size:20px;margin-top:24px}
+.big{font-size:56px;color:var(--gold);line-height:1}small{color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:0 8px}.stats b{display:block;font-size:22px}
+.bar{height:8px;background:var(--line);border-radius:8px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--gold);transition:width .4s}
+button,input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+input,select,textarea{width:100%;margin:4px 0}button{cursor:pointer}.on,.main{background:var(--gold);color:var(--bg);border-color:var(--gold);font-weight:700}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}label{display:block}.days input{width:auto}.days label{display:inline-block;margin-right:8px}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:8px 4px calc(8px + env(safe-area-inset-bottom,0px))}
+nav button{border:0;flex:1;max-width:120px;padding:8px 2px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.cal button{padding:8px 0}
+</style></head><body><main id="app"></main><nav id="nav"></nav>
+<script>
+const $=id=>document.getElementById(id),KEY='nynm2027';
+const CATS=['Fitness & Health','Education & Learning','Career','Finance & Savings','Personal Development','Family & Relationships','Travel & Adventure','Hobbies','Mental Wellness','Social Life','Digital Detox','Other'];
+let S={name:'',theme:'dark',goals:[],log:{},journal:{},am:'07:00',pm:'21:00'};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const date=s=>new Date(s+'T12:00'),add=(s,n)=>{const d=date(s);d.setDate(d.getDate()+n);return iso(d)};
+const today=()=>iso(new Date());
+let tab='Home',day=today(),month=0,edit=null,msg='',dl=null;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){msg='Could not save in this browser. Export a backup.'}}
+const due=d=>S.goals.filter(g=>!g.paused&&g.start<=d&&(!g.end||d<=g.end)&&g.days.includes(date(d).getDay()));
+const entry=(d,id)=>(S.log[d]||{})[id]||{};
+const score=d=>{const l=due(d);return l.length?l.reduce((n,g)=>n+({done:1,part:.5}[entry(d,g.id).s]||0),0)/l.length:null};
+const total=g=>Object.values(S.log).reduce((n,x)=>n+(+(x[g.id]||{}).q||0),0);
+function streaks(){let best=0,run=0;const first=Object.keys(S.log).sort()[0];if(!first)return[0,0];
+for(let d=first;d<=today();d=add(d,1)){const v=score(d);if(v>0)run++;else if(v===0&&d<today())run=0;best=Math.max(best,run)}return[run,best]}
+function avg(from,to,f=score){let n=0,t=0;for(let d=from;d<=to;d=add(d,1)){const v=f(d);if(v!==null){n++;t+=v}}return n?Math.round(t/n*100):0}
+const bar=(label,p)=>`<div>${esc(label)} <small>${p}%</small><div class="bar"><i style="width:${p}%"></i></div></div>`;
+const btn=(a,v,t,on)=>`<button data-a="${a}" data-v="${esc(v)}" class="${on?'on':''}">${t}</button>`;
+function tasks(d){const l=due(d),future=d>today();return l.length?l.map(g=>{const e=entry(d,g.id);return`<div class="card"><b>${esc(g.title)}</b> <small>${esc(g.cat)}</small>${future?'':`
+<div class="row">${[['done','Done'],['part','Partly'],['skip','Skip']].map(([s,t])=>btn('mark',g.id+'|'+s,t,e.s===s)).join('')}</div>
+${g.target?`<input type="number" min="0" data-f="q" data-v="${esc(g.id)}" value="${esc(e.q)}" placeholder="Amount today (${esc(g.unit)})">`:''}
+<input data-f="n" data-v="${esc(g.id)}" value="${esc(e.n)}" placeholder="${e.s==='skip'?'Why did you skip?':'Note'}">`}</div>`}).join(''):'<div class="card">Nothing scheduled. Add a goal in My goals.</div>'}
+const views={
+Home(){const n=new Date(),y=n.getFullYear(),passed=y<2027?0:y>2027?365:Math.round((date(today())-date('2027-01-01'))/864e5)+1;
+const l=due(today()),done=l.filter(g=>entry(today(),g.id).s==='done').length,[cur,best]=streaks();
+const complete=S.goals.filter(g=>g.target&&total(g)>=g.target).length;
+const badges=[['First resolution',S.goals.length],['First day',best>=1],['7-day streak',best>=7],['30-day streak',best>=30],['100-day streak',best>=100],['365-day champion',best>=365]].filter(b=>b[1]);
+return`<h1>${S.name?'Hello, '+esc(S.name):'New year, new me'}</h1><small>${n.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</small>
+<div class="card"><div class="big">${passed}<small>/365</small></div>${passed?'days of 2027':Math.round((date('2027-01-01')-date(today()))/864e5)+' days until 2027. Practise now.'}<div class="bar"><i style="width:${passed/3.65}%"></i></div></div>
+<div class="stats">${[['Resolutions',S.goals.length],['Targets reached',complete],['Targets pending',S.goals.length-complete],['Today done / left',done+' / '+(l.length-done)],['Current streak',cur],['Longest streak',best]].map(x=>`<div class="card"><small>${x[0]}</small><b>${x[1]}</b></div>`).join('')}</div>
+<p><small>${done&&done===l.length?'All done today. Well played.':'Small steps count. You can restart any day.'}</small></p>
+<h2>Today</h2>${tasks(today())}<h2>Badges</h2><div class="row">${badges.map(b=>`<span class="card">🏆 ${b[0]}</span>`).join('')||'<small>Add your first goal to earn one.</small>'}</div>`},
+Goals(){
+return`<h1>My goals</h1>${btn('new','','+ Add resolution',1)}${S.goals.map(x=>`<div class="card"><b>${esc(x.title)}</b> <small>${esc(x.cat)}, ${esc(x.pri)} priority${x.paused?', paused':''}</small><br><small>${esc(x.start)} to ${esc(x.end||'no end date')}</small><br><small>${esc(x.desc)}</small>${x.target?bar(total(x)+' of '+x.target+' '+x.unit,Math.min(100,Math.round(total(x)/x.target*100))):''}<div class="row"><a href="${esc(gurl(x))}" target="_blank" rel="noopener" style="color:var(--gold)">Add to Google Calendar</a>${btn('edit',x.id,'Edit')}${btn('pause',x.id,x.paused?'Resume':'Pause')}${btn('del',x.id,edit==='x'+x.id?'Tap again to delete':'Delete')}</div></div>`).join('')}`},
+New(){const g=S.goals.find(x=>x.id===edit)||{days:[0,1,2,3,4,5,6],start:'2027-01-01',end:'2027-12-31',cat:CATS[0]};
+const inp=(k,t,type='text')=>`<label>${t}<input id="g_${k}" type="${type}" value="${esc(g[k])}"></label>`;
+return`<h1>${g.id?'Edit resolution':'Set a resolution'}</h1>${btn('tab','Goals','Back to my goals')}<div class="card">${inp('title','Title')}${inp('desc','Description')}
+<label>Category<input id="g_cat" list="cats" value="${esc(g.cat)}"></label><datalist id="cats">${[...new Set([...CATS,...S.goals.map(x=>x.cat)])].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+<label>Priority<select id="g_pri">${['High','Medium','Low'].map(p=>`<option ${g.pri===p?'selected':''}>${p}</option>`).join('')}</select></label>
+<div class="days">Repeat on<br>${'Sun Mon Tue Wed Thu Fri Sat'.split(' ').map((d,i)=>`<label><input type="checkbox" name="d" value="${i}" ${g.days.includes(i)?'checked':''}>${d}</label>`).join('')}</div>
+${inp('target','Total target (optional)','number')}${inp('unit','Unit (₹, books, km)')}<label>Time span<select id="span"><option value="">Choose, or set the dates below</option><option value="y">Full year 2027</option><option value="1">1 month</option><option value="3">3 months</option><option value="6">6 months</option></select></label>${inp('start','Start','date')}${inp('end','Finish by','date')}${inp('time','Reminder time','time')}
+<button class="main" data-a="add">${g.id?'Save changes':'Add resolution'}</button></div>`},
+Calendar(){const first=new Date(2027,month,1),len=new Date(2027,month+1,0).getDate();let c='SMTWTFS'.split('').map(x=>`<small>${x}</small>`).join('')+'<i></i>'.repeat(first.getDay());
+for(let i=1;i<=len;i++){const d=iso(new Date(2027,month,i)),v=score(d);c+=btn('day',d,i+(d<=today()&&v!==null?(v===1?' ✓':v?' ◐':d<today()?' ✕':''):''),d===day)}
+return`<h1>${first.toLocaleDateString('en-IN',{month:'long'})} 2027</h1><div class="row">${btn('month',-1,'Previous')}${btn('month',1,'Next')}${btn('day',today(),'Today')}</div><div class="cal">${c}</div><h2>${date(day).toDateString()}</h2>${tasks(day)}
+<h2>Journal</h2><textarea rows="4" data-f="j" placeholder="What did you achieve or learn? How do you feel?">${esc(S.journal[day])}</textarea><p><a id="gcal" href="https://calendar.google.com/" target="_blank" rel="noopener" style="color:var(--gold)">Save this memory to Google Calendar</a></p>`},
+Analytics(){const t=today(),ys=Object.keys(S.log).sort()[0]||t,cats=[...new Set(S.goals.map(g=>g.cat))];
+const goal=g=>d=>due(d).includes(g)?({done:1,part:.5}[entry(d,g.id).s]||0):null;
+const words=Object.entries(S.journal).filter(x=>x[1]).sort().reverse();
+return`<h1>Progress</h1><div class="card">${bar('Today',avg(t,t))}${bar('Last 7 days',avg([add(t,-6),ys].sort()[1],t))}${bar('Last 30 days',avg([add(t,-29),ys].sort()[1],t))}${bar('Since you began',avg(ys,t))}</div>
+<h2>By resolution</h2>${S.goals.map(g=>bar(g.title+' ('+g.cat+')',avg(ys,t,goal(g)))).join('')||'<small>No goals yet.</small>'}
+<h2>Journal entries</h2>${words.map(x=>`<div class="card"><small>${esc(x[0])}</small><br>${esc(x[1])}</div>`).join('')||'<small>Write your first entry in Calendar.</small>'}<p><small>${cats.length} categories in use</small></p>`},
+Profile(){return`<h1>Profile</h1><label>Name<input data-f="name" value="${esc(S.name)}"></label>${btn('theme','','Switch light / dark')}
+<h2>Reminders</h2><p><small>This page can’t send push notifications. Download reminders and open the file in your phone’s calendar app, which will alert you. Download again after changing goals, and delete the old events first.</small></p>
+<label>Morning<input type="time" data-f="am" value="${esc(S.am)}"></label><label>Evening<input type="time" data-f="pm" value="${esc(S.pm)}"></label>${dl?btn('ics','','Download calendar reminders',1):'<small>Downloads aren’t available in this view.</small>'}
+<h2>Backup</h2><p><small>Your data stays in this browser only.</small></p>${dl?btn('export','','Export backup'):''}<label>Restore a backup<input type="file" id="file" accept=".json"></label>`}};
+function render(){document.documentElement.dataset.theme=S.theme;$('app').innerHTML=(msg?`<div class="card" role="status">${esc(msg)}</div>`:'')+views[tab]();
+$('nav').innerHTML=['Home','Goals','Calendar','Analytics','Profile'].map(t=>btn('tab',t,t==='Goals'?'My goals':t,t===tab)).join('')}
+function alert_(m){let n=$('note');if(!n){n=document.createElement('p');n.id='note';n.setAttribute('role','status');$('gcal').parentNode.after(n)}n.textContent=m}
+function gurl(g){let d=g.start;while(!g.days.includes(date(d).getDay()))d=add(d,1);const c=s=>s.replace(/-/g,'');let from=c(d),to=c(add(d,1)),until=g.end?c(g.end):'';
+if(g.time){const e=new Date(d+'T'+g.time);e.setMinutes(e.getMinutes()+30);from+='T'+g.time.replace(':','')+'00';to=c(iso(e))+'T'+String(e.getHours()).padStart(2,'0')+String(e.getMinutes()).padStart(2,'0')+'00';if(until)until+='T235959Z'}
+const rule='RRULE:FREQ=WEEKLY;BYDAY='+g.days.map(i=>'SU MO TU WE TH FR SA'.split(' ')[i]).join(',')+(until?';UNTIL='+until:'');
+return'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(g.title)+'&details='+encodeURIComponent((g.desc||'').slice(0,1000))+'&dates='+from+'/'+to+'&recur='+encodeURIComponent(rule)+'&ctz='+encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}
+function ics(){const out=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//NYNM//EN'];const clean=s=>String(s).replace(/[\\;,]/g,'\\$&').replace(/\n/g,' ');
+const ev=(id,title,time,days,start,end)=>{let d=[start,today()].sort()[1];if(!time||!days.length)return;while(!days.includes(date(d).getDay()))d=add(d,1);if(d>end)return;
+out.push('BEGIN:VEVENT','UID:'+id+'@nynm','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),'DTSTART:'+d.replace(/-/g,'')+'T'+time.replace(':','')+'00','DURATION:PT10M','RRULE:FREQ=WEEKLY;BYDAY='+days.map(i=>'SU MO TU WE TH FR SA'.split(' ')[i]).join(',')+';UNTIL='+end.replace(/-/g,'')+'T235959','SUMMARY:'+clean(title),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+clean(title),'TRIGGER:PT0M','END:VALARM','END:VEVENT')};
+const all=[0,1,2,3,4,5,6];ev('am','Good morning! Work on your 2027 goals',S.am,all,today(),'2027-12-31');ev('pm','Update today’s progress',S.pm,all,today(),'2027-12-31');
+S.goals.filter(g=>!g.paused).forEach(g=>ev(g.id,g.title,g.time,g.days,g.start,g.end||'2027-12-31'));out.push('END:VCALENDAR');return out.join('\r\n')}
+document.addEventListener('click',async ev=>{const link=ev.target.closest('#gcal');if(link){const text=(S.journal[day]||'').trim();if(!text){ev.preventDefault();alert_('Write your memory first, then tap the link.');return}link.href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('My 2027 memory')+'&details='+encodeURIComponent(text.slice(0,1500))+'&dates='+day.replace(/-/g,'')+'/'+add(day,1).replace(/-/g,'');return}
+const b=ev.target.closest('[data-a]');if(!b)return;const{a,v}=b.dataset;msg='';
+if(a==='tab'){tab=v;edit=null;if(v==='Calendar')day=today()>'2026-12-31'?today():day;if(v==='Calendar'&&day.startsWith('2027'))month=date(day).getMonth();scrollTo(0,0)}
+if(a==='mark'){const[id,s]=v.split('|'),d=tab==='Home'?today():day;S.log[d]??={};const e=S.log[d][id]??={};e.s=e.s===s?'':s}
+if(a==='day')day=v;if(a==='month')month=(month+ +v+12)%12;
+if(a==='theme')S.theme=S.theme==='dark'?'light':'dark';
+if(a==='edit'){edit=v;tab='New';scrollTo(0,0)}
+if(a==='new'){edit=null;tab='New';scrollTo(0,0)}
+if(a==='pause'){const g=S.goals.find(x=>x.id===v);g.paused=!g.paused}
+if(a==='del'){if(edit==='x'+v){S.goals=S.goals.filter(x=>x.id!==v);edit=null}else edit='x'+v}
+if(a==='add'){const old=S.goals.find(x=>x.id===edit),g={id:old?old.id:'g'+Date.now(),paused:old?.paused};
+for(const k of['title','desc','cat','pri','target','unit','start','end','time'])g[k]=$('g_'+k).value.trim();g.target=+g.target||0;g.days=[...document.querySelectorAll('[name=d]:checked')].map(x=>+x.value);g.start||=today();
+if(!g.title||!g.days.length||(g.end&&g.end<g.start)){msg='Add a title, choose at least one day, and finish on or after the start date.';const n=document.querySelector('[role=status]');n&&n.remove();$('app').insertAdjacentHTML('afterbegin',`<div class="card" role="status">${msg}</div>`);scrollTo(0,0);return}
+old?Object.assign(old,g):S.goals.push(g);edit=null;tab='Goals';msg='Saved.';scrollTo(0,0)}
+if(a==='ics'||a==='export'){try{await dl.save(a==='ics'?{filename:'2027-reminders.ics',data:ics()}:{filename:'2027-backup.json',data:JSON.stringify(S)})}catch(e){msg='The file was not saved.'}}
+save();render()});
+document.addEventListener('change',ev=>{const t=ev.target,f=t.dataset.f;
+if(t.id==='file'&&t.files[0]){t.files[0].text().then(x=>{try{const d=JSON.parse(x);if(!Array.isArray(d.goals)||!d.goals.every(g=>Array.isArray(g.days))||!d.log)throw 0;Object.assign(S,d);save();msg='Backup restored.'}catch(e){msg='That file isn’t a valid backup.'}render()});return}
+if(t.id==='span'&&t.value){if(t.value==='y'){$('g_start').value='2027-01-01';$('g_end').value='2027-12-31'}else{const s=$('g_start').value||today(),e=date(s);e.setMonth(e.getMonth()+ +t.value);e.setDate(e.getDate()-1);$('g_start').value=s;$('g_end').value=iso(e)}return}
+if(!f)return;const d=tab==='Home'?today():day;
+if(f==='q'||f==='n'){S.log[d]??={};(S.log[d][t.dataset.v]??={})[f]=t.value}else if(f==='j')S.journal[d]=t.value;else S[f]=t.value;save()});
+render();
+window.claude?.use?.('downloads').then(x=>{dl=x;if(tab==='Profile')render()});
+</script></body></html>
