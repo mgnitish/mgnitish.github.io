@@ -59,7 +59,7 @@ return`<h1>My goals</h1>${btn('new','','+ Add resolution',1)}${S.goals.map(x=>`<
 New(){const g=S.goals.find(x=>x.id===edit)||{days:[0,1,2,3,4,5,6],start:'2027-01-01',end:'2027-12-31',cat:CATS[0]};
 const inp=(k,t,type='text')=>`<label>${t}<input id="g_${k}" type="${type}" value="${esc(g[k])}"></label>`;
 return`<h1>${g.id?'Edit resolution':'Set a resolution'}</h1>${btn('tab','Goals','Back to my goals')}<div class="card">${inp('title','Title')}${inp('desc','Description')}
-<label>Category<input id="g_cat" list="cats" value="${esc(g.cat)}"></label><datalist id="cats">${[...new Set([...CATS,...S.goals.map(x=>x.cat)])].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+<label>Category<select id="g_cat">${[...new Set([...CATS,...S.goals.map(x=>x.cat)])].map(c=>`<option ${g.cat===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label><label>Or type a new category<input id="g_custom"></label>
 <label>Priority<select id="g_pri">${['High','Medium','Low'].map(p=>`<option ${g.pri===p?'selected':''}>${p}</option>`).join('')}</select></label>
 <div class="days">Repeat on<br>${'Sun Mon Tue Wed Thu Fri Sat'.split(' ').map((d,i)=>`<label><input type="checkbox" name="d" value="${i}" ${g.days.includes(i)?'checked':''}>${d}</label>`).join('')}</div>
 ${inp('target','Total target (optional)','number')}${inp('unit','Unit (₹, books, km)')}<label>Time span<select id="span"><option value="">Choose, or set the dates below</option><option value="y">Full year 2027</option><option value="1">1 month</option><option value="3">3 months</option><option value="6">6 months</option></select></label>${inp('start','Start','date')}${inp('end','Finish by','date')}${inp('time','Reminder time','time')}
@@ -101,7 +101,7 @@ if(a==='new'){edit=null;tab='New';scrollTo(0,0)}
 if(a==='pause'){const g=S.goals.find(x=>x.id===v);g.paused=!g.paused}
 if(a==='del'){if(edit==='x'+v){S.goals=S.goals.filter(x=>x.id!==v);edit=null}else edit='x'+v}
 if(a==='add'){const old=S.goals.find(x=>x.id===edit),g={id:old?old.id:'g'+Date.now(),paused:old?.paused};
-for(const k of['title','desc','cat','pri','target','unit','start','end','time'])g[k]=$('g_'+k).value.trim();g.target=+g.target||0;g.days=[...document.querySelectorAll('[name=d]:checked')].map(x=>+x.value);g.start||=today();
+for(const k of['title','desc','cat','pri','target','unit','start','end','time'])g[k]=$('g_'+k).value.trim();g.cat=$('g_custom').value.trim()||g.cat;g.target=+g.target||0;g.days=[...document.querySelectorAll('[name=d]:checked')].map(x=>+x.value);g.start||=today();
 if(!g.title||!g.days.length||(g.end&&g.end<g.start)){msg='Add a title, choose at least one day, and finish on or after the start date.';const n=document.querySelector('[role=status]');n&&n.remove();$('app').insertAdjacentHTML('afterbegin',`<div class="card" role="status">${msg}</div>`);scrollTo(0,0);return}
 old?Object.assign(old,g):S.goals.push(g);edit=null;tab='Goals';msg='Saved.';scrollTo(0,0)}
 if(a==='ics'||a==='export'){try{await dl.save(a==='ics'?{filename:'2027-reminders.ics',data:ics()}:{filename:'2027-backup.json',data:JSON.stringify(S)})}catch(e){msg='The file was not saved.'}}
