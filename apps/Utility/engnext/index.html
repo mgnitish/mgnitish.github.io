@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NexStep Engineering</title>
+<meta name="claude:search" content="NexStep Engineering is a career guidance web app for Tamil Nadu BE students in CSE/IT, ECE, EEE, Civil, Mechanical and Automobile. A student picks a department, takes a short quiz, sees ranked opportunities such as IT jobs, core roles, TNPSC, GATE and higher studies, then checks eligibility and gets a dated skill roadmap. Mobile-first single page with teal and amber spec-sheet styling. Also a career finder, skill gap advisor and opportunity catalogue.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one 760px column that reads like an engineering spec sheet: ruled rows, mono labels, a readiness gauge with a marked 75% ready line. */
+:root{--bg:#f2f6f5;--surface:#ffffff;--ink:#11201f;--muted:#566967;--line:#d3dddb;--accent:#0b6e69;--on-accent:#ffffff;--tint:#e2efed;--mark:#f2b632;--good:#1d7a46;--warn:#9a5b00;--bad:#b3362b;
+--display:'Bricolage Grotesque','Trebuchet MS',sans-serif;--body:'IBM Plex Sans','Segoe UI',system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0d1716;--surface:#15211f;--ink:#e5efed;--muted:#9ab0ad;--line:#2a3b38;--accent:#4cc5bb;--on-accent:#06201e;--tint:#1b302d;--mark:#f2b632;--good:#5fcf8f;--warn:#f0b04a;--bad:#f08576}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0d1716;--surface:#15211f;--ink:#e5efed;--muted:#9ab0ad;--line:#2a3b38;--accent:#4cc5bb;--on-accent:#06201e;--tint:#1b302d;--mark:#f2b632;--good:#5fcf8f;--warn:#f0b04a;--bad:#f08576}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body)}
+h1,h2,h3{font-family:var(--display);line-height:1.15;text-wrap:balance;margin:0}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.bar{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.bar-in{max-width:760px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.brand{font:700 18px var(--display);color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:8px}
+.brand i{width:12px;height:12px;background:var(--mark);border:2px solid var(--ink);transform:rotate(45deg);display:inline-block}
+.nav{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+.nav a{font-size:14px;font-weight:500;color:var(--muted);text-decoration:none;padding:6px 10px;border-radius:6px}
+.nav a.on{color:var(--ink);background:var(--tint)}
+.deptsel{font:500 13px var(--body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;max-width:100%}
+main{max-width:760px;margin:0 auto;padding:24px 16px 56px;display:flex;flex-direction:column;gap:24px}
+.view[hidden]{display:none}
+.view{display:flex;flex-direction:column;gap:20px}
+.eyebrow{font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lede{color:var(--muted);max-width:60ch;margin:0}
+.btn{font:600 15px var(--body);border-radius:8px;border:1.5px solid var(--accent);padding:11px 18px;min-height:44px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--accent);color:var(--on-accent)}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.small{padding:6px 12px;min-height:36px;font-size:14px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:500 14px var(--body);min-height:40px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.chip.on{border-color:var(--accent);background:var(--tint);color:var(--ink);font-weight:600}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px}
+a.card{text-decoration:none;color:inherit}
+a.card:hover{border-color:var(--accent)}
+.card h3{font-size:18px}
+.meta{font-size:13px;color:var(--muted)}
+.pill{font:500 12px var(--mono);padding:3px 9px;border-radius:999px;border:1.5px solid currentColor;white-space:nowrap}
+.pill.ready{color:var(--good)}.pill.build{color:var(--accent)}.pill.fix{color:var(--warn)}.pill.no{color:var(--bad)}.pill.none{color:var(--muted)}
+.gauge{position:relative;height:10px;background:var(--tint);border-radius:5px;overflow:visible}
+.gauge b{display:block;height:100%;border-radius:5px;background:var(--accent)}
+.gauge::after{content:"";position:absolute;left:75%;top:-4px;bottom:-4px;width:2px;background:var(--mark)}
+.gauge-cap{display:flex;justify-content:space-between;font:400 12px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.spec{border-top:1px solid var(--line)}
+.spec>div{display:grid;grid-template-columns:140px 1fr;gap:6px 16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.spec dt,.spec .k{font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding-top:3px}
+.spec ul,.spec ol{margin:0;padding-left:18px}
+@media (max-width:520px){.spec>div{grid-template-columns:1fr}}
+.list{display:flex;flex-direction:column;gap:10px}
+.rule{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.dot{flex:none;width:10px;height:10px;border-radius:50%;margin-top:7px;background:var(--muted)}
+.dot.pass{background:var(--good)}.dot.fail{background:var(--bad)}.dot.check{background:var(--mark)}
+.skill{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.skill:last-child{border-bottom:0}
+.skill small{display:block;color:var(--muted);font-size:13px}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{font:500 14px var(--mono);width:40px;height:40px;border:0;border-right:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--accent);color:var(--on-accent)}
+.banner{border-left:5px solid var(--accent);background:var(--surface);border-radius:0 10px 10px 0;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.banner.ready{border-color:var(--good)}.banner.fix{border-color:var(--warn)}.banner.no{border-color:var(--bad)}
+.banner h2{font-size:22px}
+.step{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.step:last-child{border-bottom:0}
+.step .when{font:500 12px var(--mono);color:var(--muted);white-space:nowrap;padding-top:3px;font-variant-numeric:tabular-nums}
+.step input{width:20px;height:20px;margin-top:3px;accent-color:var(--accent)}
+.step.done strong{text-decoration:line-through;color:var(--muted)}
+.bucket{font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:8px}
+.opt{display:flex;flex-direction:column;gap:8px}
+.opt button{font:500 16px var(--body);text-align:left;min-height:52px;padding:12px 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;display:flex;gap:12px;align-items:center}
+.opt button.on{border-color:var(--accent);background:var(--tint)}
+.opt button em{font:500 12px var(--mono);font-style:normal;color:var(--accent);min-width:18px}
+.progress{height:4px;background:var(--tint);border-radius:2px}
+.progress b{display:block;height:100%;background:var(--mark);border-radius:2px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.search{font:400 16px var(--body);width:100%;padding:11px 14px;border-radius:8px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink)}
+textarea.copy{width:100%;min-height:140px;font:400 13px var(--mono);border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);color:var(--ink)}
+.hero h1{font-size:clamp(30px,7vw,46px)}
+.hero h1 span{background:linear-gradient(transparent 62%,var(--mark) 62%)}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.how .card b{font:500 12px var(--mono);color:var(--accent)}
+footer{max-width:760px;margin:0 auto;padding:0 16px 40px;font-size:13px;color:var(--muted)}
+@media print{.bar,.btn,.seg,footer .noprint,.noprint{display:none!important}body{background:#fff}}
+</style>
+
+<header class="bar">
+  <div class="bar-in">
+    <a class="brand" href="#home"><i></i>NexStep Engineering</a>
+    <select class="deptsel" id="dept-select" aria-label="Your department">
+      <option value="">Choose department</option>
+      <option value="cse">CSE / IT</option><option value="ece">ECE</option><option value="eee">EEE</option>
+      <option value="civil">Civil</option><option value="mech">Mechanical</option><option value="auto">Automobile</option>
+    </select>
+    <nav class="nav" id="nav" aria-label="Sections">
+      <a href="#home" data-v="home">Home</a><a href="#matches" data-v="matches">My matches</a><a href="#browse" data-v="browse">Browse</a><a href="#plan" data-v="plan">My plan</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="view hero" id="v-home">
+    <div class="eyebrow">For Tamil Nadu BE students</div>
+    <h1>Find your next step, and the <span>skills that get you there.</span></h1>
+    <p class="lede">Pick your department. See the jobs, government posts, exams and degrees open to you. Check if you are eligible today and get a dated plan for the skills you still need.</p>
+    <div>
+      <div class="eyebrow" style="margin-bottom:8px">Your department</div>
+      <div class="chips" id="home-depts">
+        <button class="chip" data-act="dept" data-id="cse">CSE / IT</button>
+        <button class="chip" data-act="dept" data-id="ece">ECE</button>
+        <button class="chip" data-act="dept" data-id="eee">EEE</button>
+        <button class="chip" data-act="dept" data-id="civil">Civil</button>
+        <button class="chip" data-act="dept" data-id="mech">Mechanical</button>
+        <button class="chip" data-act="dept" data-id="auto">Automobile</button>
+      </div>
+    </div>
+    <div class="row">
+      <a class="btn" href="#quiz">Take the quiz</a>
+      <a class="btn ghost" href="#browse">Browse tracks</a>
+    </div>
+    <div class="how">
+      <div class="card"><b>01 · 3 minutes</b><h3>Answer ten questions</h3><span class="meta">Department, marks, interests, constraints and an honest skill rating.</span></div>
+      <div class="card"><b>02 · Ranked</b><h3>See five matches</h3><span class="meta">Across at least three tracks, each with an eligibility verdict.</span></div>
+      <div class="card"><b>03 · Dated</b><h3>Get your skill plan</h3><span class="meta">Gaps in priority order with proof tasks for 30, 60 and 90 days.</span></div>
+    </div>
+  </section>
+  <section class="view" id="v-app" hidden></section>
+</main>
+
+<footer>
+  <p>NexStep Engineering is a guidance tool. The official notification or the recruiter decides eligibility. Pay figures are indicative entry ranges. Content last reviewed 13 Dec 2026. Your answers stay in this browser.</p>
+  <p class="noprint"><button class="btn ghost small" data-act="clear">Clear my data</button></p>
+</footer>
+
+<script>
+(function(){
+'use strict';
+/* ---------- Content ---------- */
+var ALL=['cse','ece','eee','civil','mech','auto'];
+var DEPT={cse:'CSE / IT',ece:'ECE',eee:'EEE',civil:'Civil',mech:'Mechanical',auto:'Automobile'};
+var TRACK={sw:'Software and IT',core:'Core private industry',state:'State government',central:'Central government and PSU',pgin:'Higher studies in India',abroad:'Higher studies abroad',defence:'Defence services',mgmt:'Management and general services',venture:'Entrepreneurship and freelance',bridge:'Apprenticeship and bridge'};
+var INTEREST={core:'Core engineering',software:'Software and IT',govt:'Government job',pgin:'Higher studies in India',abroad:'Study abroad',defence:'Defence',mgmt:'Management',venture:'Own venture'};
+var RES={nptel:['NPTEL courses','https://nptel.ac.in/courses'],swayam:['SWAYAM','https://swayam.gov.in'],nm:['Naan Mudhalvan courses at your college','https://naanmudhalvan.tn.gov.in'],gate:['GATE 2027 syllabus and past papers','https://gate2027.iitm.ac.in/exam_papers_and_syllabus'],tnpsc:['TNPSC syllabus and notifications','https://www.tnpsc.gov.in'],py:['Python tutorial','https://docs.python.org/3/tutorial/'],git:['Pro Git book','https://git-scm.com/book/en/v2'],mdn:['MDN Web Docs','https://developer.mozilla.org/en-US/docs/Learn'],kaggle:['Kaggle Learn','https://www.kaggle.com/learn'],pg:['PostgreSQL tutorial','https://www.postgresql.org/docs/current/tutorial.html'],matlab:['MATLAB self-paced courses','https://matlabacademy.mathworks.com/'],ets:['GRE at ETS','https://www.ets.org/gre.html'],stn:['StartupTN','https://startuptn.in'],nats:['NATS portal','https://nats.education.gov.in']};
+var TYPE={core:'Core subject',tool:'Tool',prog:'Programming',apt:'Aptitude',comm:'Communication',evid:'Evidence'};
+var TYPERES={core:['nptel','swayam'],tool:['nm','nptel'],prog:['nptel'],apt:['nm'],comm:['nm','swayam'],evid:[]};
+/* id:[name,type,hours per level,proof task,resources?] */
+var SK={
+apt:['Aptitude: quantitative, logical, verbal','apt',30,'Score 70% or more on two timed aptitude mocks'],
+eng_s:['Spoken English','comm',30,'Record a 3-minute self-introduction and a project walk-through'],
+eng_w:['Written English','comm',20,'Write a one-page project summary and a formal email unaided'],
+resume:['Resume and LinkedIn profile','evid',6,'One-page resume reviewed by a senior or mentor'],
+interview:['Interview practice','comm',12,'Three mock interviews with written feedback'],
+excel:['Spreadsheets','tool',12,'Build a tracker with formulas, a pivot table and a chart'],
+py:['Basic Python','prog',30,'Solve 40 basic problems and write one automation script',['py','nptel']],
+emath:['Engineering mathematics','core',50,'Solve the maths section of three past GATE papers',['gate','nptel']],
+gate_core:['Full core syllabus of your branch','core',150,'Finish the syllabus once and solve five years of past papers',['gate','nptel']],
+lang:['One language in depth: Java, Python or C++','prog',40,'Write a 300-line program with classes and file handling'],
+dsa:['Data structures and algorithms','prog',60,'100 solved problems for level 2, 300 for level 3'],
+sql:['SQL and DBMS','core',25,'Design a 5-table schema and write 30 queries with joins',['pg','nptel']],
+csf:['Operating systems and computer networks','core',30,'Explain processes, memory, TCP/IP and HTTP in a mock viva'],
+oop:['Object-oriented design','prog',20,'Model a small system with classes and explain your choices'],
+sysd:['System design basics','core',30,'Sketch and explain the design of a URL shortener'],
+git:['Git and GitHub','tool',8,'Use branches and pull requests on your own project',['git']],
+web:['One web or backend stack','prog',50,'Deploy one full-stack app with login and a database',['mdn']],
+proj_sw:['Software projects','evid',40,'Two projects on GitHub with a clear README'],
+stats:['Statistics and probability','core',30,'Analyse a public dataset and report three findings'],
+ml:['Machine learning basics','core',50,'Train, evaluate and explain two models on public data',['kaggle','nptel']],
+viz:['Data visualisation','tool',15,'Build one dashboard that answers a real question'],
+cloud:['Cloud fundamentals: AWS, Azure or GCP','tool',30,'Deploy an app on a free tier or pass a foundation exam'],
+linux:['Linux and shell','tool',15,'Set up a server and automate a task with a shell script'],
+sec:['Security fundamentals','core',40,'Complete beginner capture-the-flag rooms and write up two'],
+test:['Software testing and automation','tool',30,'Write an automated test suite for a small web app'],
+embc:['Embedded C','prog',40,'Write drivers for GPIO, timer and UART without a library'],
+mcu:['Microcontrollers: ARM, STM32 or ESP32','tool',40,'Build a sensor-to-display project on a real board'],
+proto:['UART, I2C, SPI and CAN','core',20,'Interface three devices and capture each bus on a logic analyser'],
+rtos:['RTOS basics','core',25,'Run three tasks with a queue on FreeRTOS'],
+lab:['Oscilloscope and logic analyser use','tool',10,'Debug a faulty circuit and record the waveforms'],
+dig:['Digital design','core',30,'Design an FSM and a FIFO on paper and verify by simulation'],
+hdl:['Verilog or SystemVerilog','prog',50,'Two RTL designs simulated and run on an FPGA'],
+cmos:['CMOS and static timing basics','core',30,'Explain setup and hold with a worked timing example'],
+uvm:['UVM verification','tool',40,'Write a testbench with a scoreboard for a small block'],
+hw_proj:['Hardware projects','evid',40,'Two working projects with code and a demo video'],
+rf:['Communication systems and RF basics','core',40,'Simulate one modulation scheme and explain the results'],
+pcb:['PCB design: KiCad or Altium','tool',25,'Design and fabricate a two-layer board'],
+plc:['PLC ladder logic','tool',40,'Program a conveyor or traffic sequence on a trainer kit'],
+scada:['SCADA and HMI','tool',25,'Build an HMI screen linked to a PLC program'],
+drives:['Motors and drives','core',30,'Select and justify a motor and drive for a given load'],
+acad_e:['AutoCAD Electrical','tool',20,'Draw a single-line diagram and a panel layout'],
+pe:['Power electronics','core',40,'Simulate a buck converter and an inverter'],
+bms:['Battery and BMS basics','core',25,'Size a battery pack for a two-wheeler and explain protections'],
+matlab:['MATLAB and Simulink','tool',30,'Model and tune one control loop',['matlab','nptel']],
+pv:['Solar PV system design','tool',20,'Produce a rooftop PV design report for a real building'],
+psys:['Power systems and protection','core',50,'Solve load-flow and fault problems from past papers'],
+draw_c:['Reading structural and architectural drawings','core',15,'Mark quantities from a full drawing set'],
+est:['Estimation and costing','core',30,'Prepare a full estimate for a small residential building'],
+acad:['AutoCAD','tool',25,'Draw plan, section and elevation of a two-storey house'],
+survey:['Surveying with total station','tool',20,'Complete a traverse and a contour survey'],
+iscodes:['IS codes for concrete and steel','core',30,'Design a beam and a column by hand to the code'],
+plan:['MS Project or Primavera','tool',20,'Schedule a small building with resources and a critical path'],
+safety:['Site safety and quality tests','core',12,'Perform slump and cube tests and write a safety checklist'],
+sa:['Structural analysis','core',50,'Analyse a frame by hand and match software results'],
+rcc:['RCC and steel design','core',50,'Design and detail a G+2 building'],
+staad:['STAAD.Pro or ETABS','tool',35,'Model, load and design a G+2 frame'],
+revit:['Revit and BIM','tool',35,'Model a building and extract quantities'],
+gdt:['Engineering drawing and GD&T','core',30,'Produce manufacturing drawings for five parts'],
+cad:['One CAD tool: SolidWorks, Creo, CATIA or NX','tool',50,'Portfolio of five parts and one assembly'],
+mfg:['Materials and manufacturing processes','core',40,'Write a process plan for a machined and a cast part'],
+fea:['Basic FEA with ANSYS','tool',35,'Run and validate a static analysis against hand calculation'],
+metro:['Metrology and inspection','tool',15,'Inspect a part and prepare an inspection report'],
+qc:['7 QC tools and SPC','core',20,'Build a control chart and a Pareto from real data'],
+lean:['Lean and Six Sigma basics','core',20,'Complete a yellow belt or a small improvement project'],
+apqp:['APQP and PPAP awareness','core',10,'Explain the PPAP elements for a simple part'],
+maint:['Maintenance and reliability basics','core',25,'Prepare a preventive maintenance schedule for one machine'],
+vd:['Vehicle dynamics','core',40,'Model ride or handling for a quarter-car or bicycle model'],
+can:['CAN and automotive networks','core',15,'Read and decode CAN frames from a bench setup'],
+daq:['Instrumentation and data acquisition','tool',20,'Instrument a test and log clean data'],
+std:['Vehicle test standards and homologation basics','core',15,'Summarise the tests needed to certify one vehicle category'],
+vsys:['Vehicle systems: engine, transmission, chassis','core',40,'Strip, inspect and explain one major assembly'],
+report:['Technical report writing','comm',10,'Write a test report with method, data and conclusion'],
+tn_core:['Degree-standard subject paper for your branch','core',120,'Finish the syllabus and solve past TNPSC papers',['tnpsc','gate']],
+gs:['General studies: Tamil Nadu and India','core',60,'Score 60% on three general studies mocks',['tnpsc']],
+tamil:['Tamil language paper','comm',25,'Clear two past Tamil eligibility papers under time',['tnpsc']],
+mock:['Timed mock tests','evid',30,'Three full mocks at your target score in a row'],
+gre:['GRE quantitative and verbal','apt',80,'Two official practice tests at your target score',['ets']],
+ielts:['IELTS or TOEFL','comm',40,'One full practice test at the band your universities ask'],
+sop:['Statement of purpose and applications','evid',20,'A reviewed statement and a shortlist of eight universities'],
+research:['Research exposure','evid',60,'A paper, a funded project or a research internship'],
+german:['German language to A2 or B1','comm',120,'Pass a recognised A2 exam'],
+fit:['Physical fitness and SSB preparation','evid',60,'Meet the run and strength standards and attend a mock SSB'],
+ca:['Current affairs','core',40,'Daily reading for eight weeks with weekly self-tests'],
+cat:['CAT quantitative, DILR and verbal','apt',150,'Three full mocks at your target percentile'],
+biz:['Business model and customer discovery','core',30,'Interview 20 potential customers and write a one-page model',['stn']],
+mvp:['Build and ship a first product','evid',80,'A working product used by ten real people'],
+intern:['Internship or industry exposure','evid',80,'A completed internship with a signed log or report']
+};
+var CHECKLIST={
+cse:['lang','dsa','sql','csf','oop','git','web','proj_sw','stats','ml','cloud','linux','test'],
+ece:['embc','mcu','proto','dig','hdl','cmos','lab','pcb','rf','matlab','hw_proj'],
+eee:['psys','drives','pe','plc','scada','acad_e','matlab','bms','pv'],
+civil:['draw_c','est','acad','survey','iscodes','sa','rcc','staad','revit','plan','safety'],
+mech:['gdt','cad','mfg','fea','metro','qc','lean','maint','matlab'],
+auto:['vsys','vd','can','bms','daq','std','cad','gdt','matlab']};
+var COMMON=['apt','eng_s','eng_w','py','excel','resume','emath','gate_core'];
+var CGPA_TYP='Typical cut-off; some recruiters differ';
+function O(id,t,title,sum,d,a,x){x.id=id;x.t=t;x.title=title;x.sum=sum;x.d=d;x.a=a;x.checks=x.checks||[];x.src=x.src||[];return x;}
+var NOTIF='in the official notification';
+var OPPS=[
+O('sw-service','sw','Software engineer at an IT services company','Build, test and support software for client projects. The largest single recruiter of Tamil Nadu engineers, open to every branch.',['cse'],['ece','eee','civil','mech','auto'],{cgpa:6,arrears:1,steps:['Online aptitude and coding test','Technical interview','HR interview'],cal:'Campus drives mostly August to December of final year. Off-campus tests run through the year.',pay:'Rs 3.3 to 4.5 lakh a year',skills:[['apt',2,'m'],['lang',2,'m'],['dsa',1,'m'],['sql',2,'m'],['csf',1,'m'],['eng_s',2,'m'],['proj_sw',1,'g'],['git',1,'g']],tags:['software'],style:'dbss',loc:'india',prep:'quick',checks:['Year of passing accepted by each recruiter']}),
+O('sw-product','sw','Software developer at a product company or GCC','Design and ship features in a product team. Fewer openings, a harder bar and higher pay than services.',['cse'],['ece','eee'],{cgpa:7,arrears:1,steps:['Online coding round','Two or three technical interviews','Hiring manager round'],cal:'Campus hiring July to October. Off-campus and referral hiring all year.',pay:'Rs 8 to 20 lakh a year',skills:[['dsa',3,'m'],['lang',3,'m'],['oop',2,'m'],['csf',2,'m'],['sql',2,'m'],['sysd',1,'m'],['git',2,'m'],['web',2,'m'],['proj_sw',3,'m'],['eng_s',2,'g']],tags:['software'],style:'dbsf',loc:'india',prep:'quick'}),
+O('sw-data','sw','Data analyst or junior data and AI engineer','Clean data, answer business questions and build simple models. Open to any branch with strong Python and SQL.',['cse'],['ece','eee','civil','mech','auto'],{cgpa:6,arrears:1,steps:['Aptitude or SQL test','Case or take-home task','Technical interview'],cal:'Hiring all year, strongest January to June.',pay:'Rs 4 to 8 lakh a year',skills:[['py',3,'m'],['sql',3,'m'],['stats',2,'m'],['excel',2,'m'],['viz',2,'m'],['ml',2,'g'],['proj_sw',2,'m'],['eng_w',2,'g']],tags:['software'],style:'dasf',loc:'india',prep:'quick'}),
+O('sw-qa','sw','QA and test automation engineer','Find defects before users do, by hand and with automated suites.',['cse'],['ece','eee'],{cgpa:6,arrears:1,steps:['Aptitude test','Technical interview','HR interview'],cal:'Hiring all year.',pay:'Rs 3 to 5 lakh a year',skills:[['test',2,'m'],['lang',2,'m'],['sql',2,'m'],['apt',2,'m'],['eng_w',2,'m'],['git',1,'g']],tags:['software'],style:'dass',loc:'india',prep:'quick'}),
+O('sw-cloud','sw','Cloud and DevOps support engineer','Keep applications running: deployments, monitoring and incident response.',['cse'],['ece'],{cgpa:6,arrears:1,steps:['Aptitude or technical test','Technical interview','HR interview'],cal:'Hiring all year.',pay:'Rs 3.5 to 6 lakh a year',skills:[['linux',2,'m'],['cloud',2,'m'],['csf',2,'m'],['py',2,'m'],['git',2,'m'],['eng_w',1,'g']],tags:['software'],style:'dbsf',loc:'india',prep:'quick'}),
+O('sw-sec','sw','Cybersecurity analyst','Monitor alerts, investigate incidents and harden systems in a security operations team.',['cse'],['ece'],{cgpa:6,arrears:1,steps:['Technical test','Technical interview','HR interview'],cal:'Hiring all year.',pay:'Rs 3.5 to 6 lakh a year',skills:[['sec',2,'m'],['csf',3,'m'],['linux',2,'m'],['py',1,'m'],['eng_w',2,'g']],tags:['software'],style:'dass',loc:'india',prep:'quick'}),
+O('ece-embedded','core','Embedded engineer','Write firmware for microcontrollers in vehicles, appliances and industrial devices.',['ece'],['eee','cse','auto'],{cgpa:6,arrears:1,steps:['C and electronics test','Technical interview with a board or code','HR interview'],cal:'Hiring all year, small batches.',pay:'Rs 3 to 6 lakh a year',skills:[['embc',3,'m'],['mcu',2,'m'],['proto',2,'m'],['lab',2,'m'],['hw_proj',2,'m'],['rtos',1,'g'],['git',1,'g']],tags:['core'],style:'dbsf',loc:'india',prep:'quick'}),
+O('ece-vlsi','core','VLSI design or verification engineer','Design digital blocks in RTL or verify them before a chip is fabricated.',['ece'],['eee'],{cgpa:7,arrears:1,steps:['Digital and Verilog test','Two technical interviews','HR interview'],cal:'Campus hiring at select colleges. Many enter after an MTech or a focused training programme.',pay:'Rs 4 to 10 lakh a year',skills:[['dig',3,'m'],['hdl',3,'m'],['cmos',2,'m'],['py',1,'m'],['hw_proj',2,'m'],['uvm',1,'g']],tags:['core'],style:'dbss',loc:'india',prep:'long'}),
+O('ece-ems','core','Electronics manufacturing and test engineer','Run production lines, test stations and quality checks in electronics factories around Sriperumbudur, Oragadam and Hosur.',['ece'],['eee'],{arrears:1,steps:['Aptitude or technical test','Technical interview','HR interview'],cal:'Hiring all year, often through walk-ins and apprenticeships.',pay:'Rs 2.4 to 4 lakh a year',skills:[['lab',2,'m'],['qc',2,'m'],['excel',2,'m'],['proto',1,'m'],['pcb',1,'g'],['eng_s',1,'g']],tags:['core'],style:'faps',loc:'tn',prep:'quick'}),
+O('eee-auto','core','Automation engineer: PLC and SCADA','Program and commission control systems for factories and process plants.',['eee'],['ece','mech'],{arrears:1,steps:['Technical test','Practical or technical interview','HR interview'],cal:'Hiring all year, mostly by system integrators.',pay:'Rs 2.4 to 4.5 lakh a year',skills:[['plc',3,'m'],['scada',2,'m'],['drives',2,'m'],['acad_e',1,'g'],['eng_s',1,'g']],tags:['core'],style:'fbsf',loc:'india',prep:'quick'}),
+O('eee-ev','core','EV or renewable energy engineer','Work on power converters, battery systems, charging or wind and solar plants.',['eee'],['ece','auto','mech'],{cgpa:6,arrears:1,steps:['Technical test','Technical interview','HR interview'],cal:'Hiring all year, growing around Hosur, Krishnagiri and Chennai.',pay:'Rs 3 to 6 lakh a year',skills:[['pe',2,'m'],['bms',2,'m'],['drives',2,'m'],['matlab',2,'m'],['pv',1,'g']],tags:['core'],style:'dbsf',loc:'india',prep:'quick'}),
+O('eee-design','core','Electrical design or maintenance engineer','Design building and plant electrical systems, or keep a plant power system healthy.',['eee'],[],{arrears:1,steps:['Technical test','Technical interview','HR interview'],cal:'Hiring all year.',pay:'Rs 2.4 to 4.5 lakh a year',skills:[['psys',2,'m'],['acad_e',2,'m'],['drives',2,'m'],['safety',1,'m'],['excel',1,'g']],tags:['core'],style:'fbss',loc:'tn',prep:'quick'}),
+O('civil-site','core','Site engineer','Turn drawings into a building: set out, supervise, measure and report on a live site.',['civil'],[],{arrears:1,steps:['Technical interview','HR interview'],cal:'Hiring all year by contractors and builders.',pay:'Rs 2.4 to 4 lakh a year',skills:[['draw_c',3,'m'],['est',2,'m'],['acad',2,'m'],['survey',2,'m'],['safety',2,'m'],['iscodes',1,'m'],['intern',1,'g'],['plan',1,'g']],tags:['core'],style:'fbps',loc:'india',prep:'quick'}),
+O('civil-struct','core','Structural design engineer','Analyse and design buildings and bridges in a consultancy. Many firms prefer an ME in structures.',['civil'],[],{cgpa:6,arrears:1,steps:['Technical test','Technical interview with a design problem'],cal:'Hiring all year, small batches.',pay:'Rs 3 to 5 lakh a year',skills:[['sa',3,'m'],['rcc',3,'m'],['staad',2,'m'],['acad',2,'m'],['iscodes',2,'m'],['revit',1,'g']],tags:['core'],style:'dass',loc:'india',prep:'long'}),
+O('civil-bim','core','BIM modeller or quantity surveyor','Build 3D models and take off quantities and costs for projects in India and abroad.',['civil'],[],{arrears:1,steps:['Software test','Technical interview'],cal:'Hiring all year.',pay:'Rs 2.4 to 4.5 lakh a year',skills:[['revit',3,'m'],['est',3,'m'],['acad',2,'m'],['draw_c',2,'m'],['excel',2,'m']],tags:['core'],style:'dasf',loc:'india',prep:'quick'}),
+O('mech-design','core','Design engineer: CAD','Model parts and assemblies and release drawings for manufacture.',['mech'],['auto'],{cgpa:6,arrears:1,steps:['CAD test','Technical interview','HR interview'],cal:'Hiring all year.',pay:'Rs 3 to 5 lakh a year',skills:[['gdt',3,'m'],['cad',3,'m'],['mfg',2,'m'],['fea',1,'g'],['eng_w',1,'g']],tags:['core'],style:'dbss',loc:'india',prep:'quick'}),
+O('mech-prod','core','Production or quality engineer','Run a shop-floor line, hit output and quality targets, and solve daily problems in auto and engineering plants.',['mech'],['auto','eee'],{arrears:1,steps:['Aptitude or technical test','Technical interview','HR interview'],cal:'Campus and walk-in hiring all year around Chennai, Hosur and Coimbatore.',pay:'Rs 2.4 to 4 lakh a year',skills:[['mfg',2,'m'],['metro',2,'m'],['qc',2,'m'],['excel',2,'m'],['lean',1,'g'],['apqp',1,'g'],['eng_s',1,'g']],tags:['core'],style:'faps',loc:'tn',prep:'quick'}),
+O('mech-cae','core','CAE analyst','Simulate stress, heat and flow so designs are right before prototypes are built.',['mech'],['auto'],{cgpa:6,arrears:1,steps:['Technical test','Technical interview'],cal:'Hiring all year, small batches.',pay:'Rs 3 to 5.5 lakh a year',skills:[['fea',3,'m'],['cad',2,'m'],['mfg',1,'m'],['matlab',1,'g'],['report',2,'g']],tags:['core'],style:'dass',loc:'india',prep:'quick'}),
+O('mech-maint','core','Maintenance engineer','Keep machines available through planned maintenance and fast breakdown repair.',['mech'],['eee','auto'],{arrears:1,steps:['Technical interview','HR interview'],cal:'Hiring all year.',pay:'Rs 2.4 to 4 lakh a year',skills:[['maint',2,'m'],['mfg',2,'m'],['safety',2,'m'],['drives',1,'g'],['excel',1,'g']],tags:['core'],style:'fbss',loc:'tn',prep:'quick'}),
+O('auto-ev','core','EV and powertrain engineer','Develop motors, batteries, controllers and vehicle integration at OEMs and EV makers.',['auto'],['mech','eee'],{cgpa:6,arrears:1,steps:['Technical test','Technical interview','HR interview'],cal:'Hiring all year.',pay:'Rs 3 to 6 lakh a year',skills:[['vsys',2,'m'],['vd',2,'m'],['bms',2,'m'],['can',2,'m'],['matlab',2,'m'],['cad',2,'g']],tags:['core'],style:'dbsf',loc:'india',prep:'quick'}),
+O('auto-test','core','Testing and validation engineer','Plan and run component and vehicle tests and report whether the design meets its targets.',['auto'],['mech'],{arrears:1,steps:['Technical test','Technical interview'],cal:'Hiring all year.',pay:'Rs 2.8 to 5 lakh a year',skills:[['vsys',2,'m'],['daq',2,'m'],['report',2,'m'],['excel',2,'m'],['std',1,'g']],tags:['core'],style:'fass',loc:'india',prep:'quick',checks:['Driving licence where the role asks for one']}),
+O('auto-service','core','Service engineer','Diagnose and resolve vehicle problems and support dealers and customers.',['auto'],['mech'],{arrears:1,steps:['Technical interview','HR interview'],cal:'Hiring all year.',pay:'Rs 2.4 to 4 lakh a year',skills:[['vsys',3,'m'],['eng_s',2,'m'],['report',1,'m'],['excel',1,'g']],tags:['core'],style:'fbps',loc:'india',prep:'quick'}),
+O('tnpsc-ae','state','TNPSC Assistant Engineer','Join a Tamil Nadu government department as an engineer through the Combined Technical Services Examination.',['civil','eee','mech'],['auto'],{steps:['Written examination: Tamil eligibility, general studies with aptitude, subject paper','Certificate verification','Counselling'],cal:'Follows the TNPSC annual planner. A Non-Interview Posts notification with Assistant Engineer vacancies was reported open in December 2026.',pay:'Pay level stated in the notification',skills:[['tn_core',3,'m'],['gs',2,'m'],['apt',2,'m'],['tamil',2,'m'],['mock',2,'m']],tags:['govt'],style:'f-ps',loc:'tn',prep:'long',checks:['Degree and branch accepted for each post, '+NOTIF,'Age limit and category relaxations, '+NOTIF,'Degree completed by the date '+NOTIF],src:[['TNPSC','https://www.tnpsc.gov.in']]}),
+O('gate-psu','central','PSU engineer through GATE','Public sector companies shortlist graduate engineers on GATE score, then interview.',['cse','ece','eee','civil','mech'],['auto'],{cgpa:6,steps:['GATE in the paper the PSU names','Group discussion or interview','Medical examination'],cal:'GATE is held in February. PSU applications open between January and April.',pay:'Pay scale stated by each PSU',skills:[['gate_core',3,'m'],['emath',2,'m'],['apt',2,'m'],['mock',3,'m'],['interview',1,'g']],tags:['govt','core'],style:'-bss',loc:'india',prep:'long',checks:['Minimum marks and age limit set by each PSU','Automobile graduates usually apply through the Mechanical paper where the PSU accepts the degree'],src:[['GATE 2027','https://gate2027.iitm.ac.in/']]}),
+O('ese','central','UPSC Engineering Services','Group A engineering posts in central government departments such as railways, roads and defence works.',['civil','mech','eee','ece'],['auto'],{steps:['Preliminary examination','Main examination','Personality test'],cal:'Follows the UPSC annual calendar.',pay:'Pay level stated in the notification',skills:[['gate_core',3,'m'],['emath',2,'m'],['gs',2,'m'],['eng_w',2,'m'],['mock',3,'m'],['interview',2,'g']],tags:['govt'],style:'-bps',loc:'india',prep:'long',checks:['Age limit and number of attempts, '+NOTIF,'Branch accepted under each of the four categories'],src:[['UPSC','https://upsc.gov.in']]}),
+O('rrb-je','central','Junior Engineer: RRB and SSC','Supervisory engineering posts in Indian Railways and central departments.',['civil','mech','eee','ece'],['cse','auto'],{steps:['Computer-based test, stage 1','Computer-based test, stage 2','Document verification and medical'],cal:'Notified when vacancies arise; not every year.',pay:'Pay level stated in the notification',skills:[['gate_core',2,'m'],['apt',3,'m'],['gs',2,'m'],['mock',2,'m']],tags:['govt'],style:'f-ps',loc:'india',prep:'long',checks:['Age limit, '+NOTIF,'Posts open to your branch, '+NOTIF],src:[['RRB Chennai','https://www.rrbchennai.gov.in'],['SSC','https://ssc.gov.in']]}),
+O('isro-drdo','central','Scientist or engineer at ISRO and DRDO','Research and development roles in space and defence laboratories.',['ece','mech','cse','eee'],['civil','auto'],{cgpa:7,steps:['Written test or GATE score shortlist','Interview'],cal:'Advertised when vacancies arise.',pay:'Pay level stated in the advertisement',skills:[['gate_core',3,'m'],['emath',2,'m'],['mock',3,'m'],['interview',2,'m'],['research',1,'g']],tags:['govt','core'],style:'da-s',loc:'india',prep:'long',checks:['Minimum aggregate marks stated in each advertisement','Age limit stated in each advertisement'],src:[['ISRO careers','https://www.isro.gov.in/Careers.html'],['DRDO RAC','https://rac.gov.in']]}),
+O('gate-mtech','pgin','MTech or ME through GATE','Two-year postgraduate degree at IITs, NITs and Anna University, usually with a monthly stipend for GATE-qualified students.',ALL,[],{steps:['GATE in your paper','Counselling or institute admission round'],cal:'GATE 2027 is organised by IIT Madras with 30 test papers. Exam in February, admissions April to July.',pay:'Not a job; check the current stipend rules',skills:[['gate_core',3,'m'],['emath',3,'m'],['apt',2,'m'],['mock',3,'m']],tags:['pgin'],style:'da-s',loc:'india',prep:'long',checks:['Eligibility to appear, on the GATE site','Minimum marks set by each institute'],src:[['GATE 2027','https://gate2027.iitm.ac.in/']]}),
+O('ceeta','pgin','ME or MTech in Tamil Nadu through CEETA-PG','Postgraduate admission to Anna University departments, government and aided colleges and self-financing colleges in the state.',ALL,[],{steps:['CEETA-PG entrance test, or a valid GATE score','Counselling'],cal:'In 2026, applications ran from March to April and the test was on 10 May.',pay:'Not a job',skills:[['gate_core',2,'m'],['emath',2,'m'],['mock',2,'m']],tags:['pgin'],style:'da-s',loc:'tn',prep:'prep',checks:['Minimum marks in the qualifying degree, in the information brochure'],src:[['TANCET and CEETA-PG','https://tancet.annauniv.edu/tancet/']]}),
+O('mba','pgin','MBA through TANCET or CAT','Move from engineering to management roles through a two-year MBA.',ALL,[],{steps:['TANCET for Tamil Nadu colleges, CAT for IIMs and others','Group discussion and interview at many institutes'],cal:'CAT is in late November. TANCET 2026 was held in May.',pay:'Not a job',skills:[['cat',2,'m'],['apt',3,'m'],['eng_s',2,'m'],['eng_w',2,'m'],['interview',2,'m'],['ca',1,'g']],tags:['mgmt','pgin'],style:'dapf',loc:'india',prep:'fund',checks:['Minimum degree marks set by each institute'],src:[['TANCET','https://tancet.annauniv.edu/tancet/'],['CAT','https://iimcat.ac.in']]}),
+O('ms-abroad','abroad','MS abroad','A master\'s degree overseas, most often in the USA, UK, Canada or Australia.',ALL,[],{cgpa:7,steps:['GRE where asked, and IELTS or TOEFL','University applications','Visa and funding'],cal:'Apply 9 to 12 months before the intake. Most deadlines fall between November and February.',pay:'Not a job; plan tuition and living costs',skills:[['gre',2,'m'],['ielts',2,'m'],['sop',2,'m'],['eng_w',3,'m'],['research',1,'g']],tags:['abroad'],style:'da-f',loc:'abroad',prep:'fund',checks:['Arrears history and minimum marks, by university'],src:[['GRE at ETS','https://www.ets.org/gre.html']]}),
+O('germany','abroad','Master\'s at a German public university','Low-tuition engineering master\'s degrees, many taught in English.',ALL,[],{cgpa:7,steps:['IELTS or TOEFL','University or uni-assist application','Academic evaluation and visa'],cal:'Winter intake deadlines are usually May to July; summer intake November to January.',pay:'Not a job; proof of living funds is required for the visa',skills:[['ielts',2,'m'],['sop',2,'m'],['eng_w',3,'m'],['german',1,'g'],['research',1,'g']],tags:['abroad'],style:'da-s',loc:'abroad',prep:'fund',checks:['Subject match between your BE and the chosen master\'s','Current visa requirements for Indian students'],src:[['DAAD','https://www.daad.de/en/']]}),
+O('defence-tech','defence','Technical officer in the Army, Navy or Air Force','Commissioned officer entries for engineers, such as technical graduate schemes and AFCAT technical.',ALL,[],{steps:['Application shortlist or AFCAT with the engineering knowledge test','Services Selection Board interview over five days','Medical examination'],cal:'Notified twice a year for most entries.',pay:'Pay level stated in the notification',skills:[['fit',2,'m'],['eng_s',3,'m'],['apt',2,'m'],['ca',2,'m'],['interview',2,'m'],['gate_core',1,'g']],tags:['defence','govt'],style:'fbps',loc:'india',prep:'prep',checks:['Age limit, '+NOTIF,'Medical and physical standards','Branches accepted for each entry'],src:[['Join Indian Army','https://joinindianarmy.nic.in'],['AFCAT','https://afcat.cdac.in'],['Join Indian Navy','https://www.joinindiannavy.gov.in']]}),
+O('bank-it','mgmt','Bank specialist officer: IT','Run and secure core banking systems at public sector banks.',['cse'],['ece'],{steps:['Preliminary examination','Main examination with professional knowledge','Interview'],cal:'Notified once a year by IBPS; some banks recruit directly.',pay:'Pay scale stated in the notification',skills:[['apt',3,'m'],['csf',2,'m'],['sql',2,'m'],['eng_w',2,'m'],['mock',2,'m'],['ca',1,'g']],tags:['govt','mgmt'],style:'dass',loc:'india',prep:'long',checks:['Age limit, '+NOTIF,'Degrees accepted for the IT officer post'],src:[['IBPS','https://www.ibps.in']]}),
+O('civil-services','mgmt','Civil services: TNPSC Group services and UPSC','Administrative posts in the state and central government, open to graduates of any branch.',ALL,[],{steps:['Preliminary examination','Main examination','Interview for most posts'],cal:'Follows the TNPSC and UPSC annual planners.',pay:'Pay level stated in the notification',skills:[['gs',3,'m'],['ca',3,'m'],['eng_w',2,'m'],['apt',2,'m'],['tamil',2,'m'],['mock',3,'m']],tags:['govt','mgmt'],style:'-aps',loc:'india',prep:'long',checks:['Age limit and number of attempts, '+NOTIF],src:[['TNPSC','https://www.tnpsc.gov.in'],['UPSC','https://upsc.gov.in']]}),
+O('startup','venture','Start a venture','Build a product or service business, with support from state programmes and college incubators.',ALL,[],{steps:['Find a problem and talk to customers','Build a first version','Apply to an incubator or seed programme'],cal:'Start any time. Seed programmes run in rounds through the year.',pay:'No fixed income at the start',skills:[['biz',2,'m'],['mvp',2,'m'],['eng_s',2,'m'],['excel',1,'g']],tags:['venture'],style:'-bpf',loc:'tn',prep:'prep',src:[['StartupTN','https://startuptn.in']]}),
+O('freelance','venture','Freelance web developer','Build websites and small apps for local businesses and remote clients.',['cse'],['ece','eee'],{steps:['Build three sample sites','Win first clients through your network','Grow through referrals and platforms'],cal:'Start any time.',pay:'Varies by project',skills:[['web',3,'m'],['git',2,'m'],['proj_sw',2,'m'],['eng_w',2,'m']],tags:['venture','software'],style:'dbpf',loc:'tn',prep:'quick'}),
+O('nats','bridge','Graduate apprenticeship under NATS','One year of paid on-the-job training at a company or public undertaking for fresh graduates not yet placed.',ALL,[],{steps:['Enrol on the NATS portal','Apply to listed establishments','Selection by the establishment'],cal:'Openings are listed through the year.',pay:'Monthly stipend set under the scheme',skills:[['resume',2,'m'],['eng_s',1,'m'],['apt',1,'m'],['excel',1,'g']],tags:['core'],style:'fb-s',loc:'tn',prep:'quick',checks:['Years since passing allowed under the scheme','Degree must be completed'],src:[['NATS portal','https://nats.education.gov.in']]})
+];
+var OPP={};OPPS.forEach(function(o){OPP[o.id]=o;});
+var TRACK_ORDER=Object.keys(TRACK);
+var QS=[
+{k:'dept',q:'Which department are you in?',opts:ALL.map(function(d){return [d,DEPT[d]];})},
+{k:'year',q:'Where are you in your degree?',opts:[['y2','Second year'],['y3','Third year'],['y4','Final year'],['grad','Graduated in the last two years']]},
+{k:'cgpa',q:'What is your CGPA so far?',opts:[['lt6','Below 6.0'],['b6','6.0 to 6.9'],['b7','7.0 to 7.9'],['b8','8.0 and above']]},
+{k:'arrears',q:'Do you have arrears?',opts:[['none','No arrears ever'],['cleared','Had arrears, all cleared'],['standing','Standing arrears now']]},
+{k:'interests',type:'rank',q:'What pulls you most?',help:'Pick up to three, in order of preference.'},
+{k:'style',type:'pairs',q:'How do you like to work?',help:'Choose one from each pair.'},
+{k:'loc',q:'Where can you work or study?',opts:[['home','Close to my home district'],['tn','Anywhere in Tamil Nadu'],['india','Anywhere in India'],['abroad','Abroad too']]},
+{k:'runway',q:'How soon do you need an income?',opts:[['earn','Within 3 months of finishing'],['prep','I can prepare for 6 to 12 months'],['fund','My family can fund further study']]},
+{k:'hours',q:'How many hours a week can you give to preparation?',opts:[['3','Under 5'],['7','5 to 10'],['15','10 to 20'],['25','Over 20']]},
+{k:'skills',type:'skills',q:'Rate your skills honestly',help:'0 not started · 1 learnt in class only · 2 used on my own in a project or lab · 3 can do it unaided and show proof'}
+];
+var PAIRS=[['d','Desk','f','Field or shop floor'],['b','Build things','a','Analyse things'],['p','Work with people','s','Work with systems'],['s','Stable and predictable','f','Fast-changing']];
+var LEVEL=['Not started','Basics','Working','Proven'];
+var VERDICT={ready:['Ready to apply','ready'],build:['Eligible, build skills','build'],fix:['Eligible after a fix','fix'],no:['Not eligible','no']};
+
+/* ---------- State ---------- */
+var KEY='nexstep-eng-v1';
+var S={dept:null,profile:null,plans:[]};
+try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);if(p&&typeof p==='object'){S.dept=p.dept||null;S.profile=p.profile||null;S.plans=p.plans||[];}}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+var draft=null,step=0,browse={track:'',q:'',mine:true},armed=null;
+
+/* ---------- Engine ---------- */
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function rel(o,d){return !d?1:o.d.indexOf(d)>=0?1:o.a.indexOf(d)>=0?0.6:0;}
+function have(p,id){return (p&&p.skills&&p.skills[id])||0;}
+function readiness(o,p){var n=0,t=0;o.skills.forEach(function(s){var w=s[2]==='m'?2:1;n+=w*Math.min(have(p,s[0]),s[1]);t+=w*s[1];});return t?Math.round(100*n/t):0;}
+var CG={lt6:5,b6:6,b7:7,b8:8};
+function rules(o,p){
+  var r=[],D=rel(o,p.dept);
+  r.push({label:'Open to '+DEPT[p.dept]+(D===0.6?' as an accepted adjacent branch':''),st:D?'pass':'fail',fixable:false,fix:'This route does not usually accept your department.'});
+  if(o.cgpa){var ok=CG[p.cgpa]>=o.cgpa;r.push({label:'CGPA of '+o.cgpa.toFixed(1)+' or more. '+CGPA_TYP,st:ok?'pass':'fail',fixable:p.year!=='grad',fix:p.year!=='grad'?'Raise your CGPA to '+o.cgpa.toFixed(1)+' or more in the remaining semesters':'Your final CGPA is below the typical cut-off. Look for recruiters with a lower bar.'});}
+  if(o.arrears){r.push({label:'No standing arrears',st:p.arrears==='standing'?'fail':'pass',fixable:true,fix:'Clear your standing arrears in the next examination'});}
+  o.checks.forEach(function(c){r.push({label:c,st:'check'});});
+  return r;
+}
+function verdict(o,p){
+  var rs=rules(o,p),hard=false,fixable=false;
+  rs.forEach(function(x){if(x.st==='fail'){if(x.fixable)fixable=true;else hard=true;}});
+  if(hard)return 'no';if(fixable)return 'fix';
+  return readiness(o,p)>=75?'ready':'build';
+}
+function fit(o,p){
+  var w=[1,0.7,0.4],I0=0;
+  (p.interests||[]).forEach(function(t,i){if(o.tags.indexOf(t)>=0)I0=Math.max(I0,w[i]);});
+  var m=0,n=0;for(var i=0;i<4;i++){var c=o.style.charAt(i);if(c!=='-'&&p.style&&p.style[i]){n++;if(p.style[i]===c)m++;}}
+  var I=0.7*I0+0.3*(n?m/n:0.5);
+  var R=readiness(o,p)/100;
+  var need={tn:1,india:2,abroad:3}[o.loc],u={home:0,tn:1,india:2,abroad:3}[p.loc];
+  var L=u>=need?1:(need-u===1?0.5:0.1);
+  var W=o.prep==='quick'?1:o.prep==='fund'?{fund:1,prep:0.5,earn:0}[p.runway]:(p.runway==='earn'?0.2:1);
+  var C=(L+W)/2,D=rel(o,p.dept);
+  var reasons=[];
+  if(I0>0)reasons.push([I0,'Matches your interest in '+INTEREST[o.tags.filter(function(t){return p.interests.indexOf(t)>=0;})[0]].toLowerCase()]);
+  if(D===1)reasons.push([0.6,'A core route for '+DEPT[p.dept]]);
+  var met=o.skills.filter(function(s){return have(p,s[0])>=s[1];}).length;
+  if(met)reasons.push([R,'You already meet '+met+' of '+o.skills.length+' skills']);
+  if(C>=0.9)reasons.push([0.5,'Fits where you can work and your timeline']);
+  reasons.sort(function(a,b){return b[0]-a[0];});
+  return {score:Math.round(100*(0.35*I+0.25*R+0.2*C+0.2*D)),reasons:reasons.slice(0,2).map(function(x){return x[1];})};
+}
+function ranked(p){return OPPS.filter(function(o){return rel(o,p.dept)>0;}).map(function(o){var f=fit(o,p);return {o:o,score:f.score,reasons:f.reasons};}).sort(function(a,b){return b.score-a.score;});}
+function matches(p){var out=[],per={};ranked(p).forEach(function(x){if(out.length>=5)return;per[x.o.t]=(per[x.o.t]||0)+1;if(per[x.o.t]<=2)out.push(x);});return out;}
+function gaps(o,p){return o.skills.map(function(s){return {id:s[0],need:s[1],must:s[2]==='m',have:have(p,s[0])};}).filter(function(g){return g.have<g.need;}).sort(function(a,b){return (b.must-a.must)||((b.need-b.have)-(a.need-a.have));});}
+function roadmap(o,p){
+  var wk=+p.hours||7,acc=0,now=Date.now();
+  return gaps(o,p).map(function(g){var h=(g.need-g.have)*SK[g.id][2];acc+=h;var days=Math.ceil(acc/wk*7);return {skill:g.id,from:g.have,to:g.need,must:g.must,hours:h,days:days,due:new Date(now+days*864e5).toISOString().slice(0,10),done:false};});
+}
+function fmt(d){return new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});}
+function resFor(id){var s=SK[id];return (s[4]||TYPERES[s[1]]).map(function(k){return RES[k];});}
+
+/* ---------- Views ---------- */
+var app=document.getElementById('v-app'),home=document.getElementById('v-home');
+function pill(v){return v?'<span class="pill '+VERDICT[v][1]+'">'+VERDICT[v][0]+'</span>':'<span class="pill none">Take the quiz for a verdict</span>';}
+function gauge(n){return '<div><div class="gauge" role="img" aria-label="Readiness '+n+' percent"><b style="width:'+n+'%"></b></div><div class="gauge-cap"><span>Readiness '+n+'%</span><span>ready line 75%</span></div></div>';}
+function seg(id,v){var h='<span class="seg" role="group" aria-label="Rate '+esc(SK[id][0])+'">';for(var i=0;i<4;i++)h+='<button type="button" data-act="rate" data-id="'+id+'" data-v="'+i+'" class="'+(v===i?'on':'')+'" title="'+LEVEL[i]+'" aria-pressed="'+(v===i)+'">'+i+'</button>';return h+'</span>';}
+function needQuiz(what){return '<div class="card"><h3>Take the quiz first</h3><span class="meta">'+what+' needs your department, marks and skill ratings. It takes about three minutes.</span><div><a class="btn" href="#quiz">Take the quiz</a></div></div>';}
+
+function vQuiz(){
+  if(!draft){draft=S.profile?JSON.parse(JSON.stringify(S.profile)):{dept:S.dept||'',interests:[],style:['','','',''],skills:{}};step=0;}
+  var q=QS[step],h='<div class="progress"><b style="width:'+Math.round(100*(step+1)/QS.length)+'%"></b></div><div class="eyebrow">Question '+(step+1)+' of '+QS.length+'</div><h2>'+q.q+'</h2>'+(q.help?'<p class="lede">'+q.help+'</p>':'');
+  if(q.opts){h+='<div class="opt">'+q.opts.map(function(o){return '<button type="button" data-act="pick" data-v="'+o[0]+'" class="'+(draft[q.k]===o[0]?'on':'')+'">'+esc(o[1])+'</button>';}).join('')+'</div>';}
+  else if(q.type==='rank'){h+='<div class="opt">'+Object.keys(INTEREST).map(function(k){var i=draft.interests.indexOf(k);return '<button type="button" data-act="rank" data-v="'+k+'" class="'+(i>=0?'on':'')+'"><em>'+(i>=0?i+1:'')+'</em>'+INTEREST[k]+'</button>';}).join('')+'</div>';}
+  else if(q.type==='pairs'){h+='<div class="list">'+PAIRS.map(function(pr,i){return '<div class="pair opt"><button type="button" data-act="pair" data-i="'+i+'" data-v="'+pr[0]+'" class="'+(draft.style[i]===pr[0]?'on':'')+'">'+pr[1]+'</button><button type="button" data-act="pair" data-i="'+i+'" data-v="'+pr[2]+'" class="'+(draft.style[i]===pr[2]?'on':'')+'">'+pr[3]+'</button></div>';}).join('')+'</div>';}
+  else{var ids=(CHECKLIST[draft.dept]||[]).concat(COMMON);h+='<div class="card">'+ids.map(function(id){return '<div class="skill"><div>'+esc(SK[id][0])+'<small>'+TYPE[SK[id][1]]+'</small></div>'+seg(id,draft.skills[id]||0)+'</div>';}).join('')+'</div>';}
+  var ok=q.opts?!!draft[q.k]:q.type==='rank'?draft.interests.length>0:q.type==='pairs'?draft.style.every(Boolean):true;
+  h+='<div class="row">'+(step?'<button class="btn ghost" data-act="back">Back</button>':'')+'<button class="btn" data-act="next"'+(ok?'':' disabled')+'>'+(step===QS.length-1?'See my matches':'Next')+'</button></div>';
+  return h;
+}
+function oppCard(o,p,extra){
+  var v=p?verdict(o,p):null;
+  return '<a class="card" href="#o-'+o.id+'"><div class="row" style="justify-content:space-between"><span class="eyebrow">'+TRACK[o.t]+'</span>'+pill(v)+'</div><h3>'+esc(o.title)+'</h3>'+(extra||'<span class="meta">'+esc(o.sum)+'</span>')+(p?gauge(readiness(o,p)):'')+'</a>';
+}
+function vMatches(){
+  var p=S.profile;if(!p)return '<h2>My matches</h2>'+needQuiz('A ranked shortlist');
+  var m=matches(p);
+  return '<div class="eyebrow">'+DEPT[p.dept]+' · top five across '+Object.keys(m.reduce(function(a,x){a[x.o.t]=1;return a;},{})).length+' tracks</div><h2>Your best next steps</h2><p class="lede">Ranked on your interests, your skills today, your constraints and your department.</p><div class="list">'+m.map(function(x){return oppCard(x.o,p,'<span class="meta">Fit '+x.score+' / 100'+(x.reasons.length?' · '+x.reasons.join(' · '):'')+'</span>');}).join('')+'</div><div class="row"><a class="btn ghost" href="#quiz" data-act="retake">Retake quiz</a><a class="btn ghost" href="#browse">Browse all tracks</a></div>';
+}
+function browseList(){
+  var d=S.dept,q=browse.q.toLowerCase();
+  var list=OPPS.filter(function(o){return (!browse.track||o.t===browse.track)&&(!browse.mine||!d||rel(o,d)>0)&&(!q||(o.title+' '+o.sum+' '+TRACK[o.t]).toLowerCase().indexOf(q)>=0);});
+  if(!list.length)return '<div class="card"><span class="meta">Nothing matches. Clear the search or switch off the department filter.</span></div>';
+  return list.map(function(o){var r=d?rel(o,d):1;return oppCard(o,r&&S.profile&&S.profile.dept===d?S.profile:null,'<span class="meta">'+esc(o.sum)+(d&&r===0?' Not open to '+DEPT[d]+'.':d&&r<1?' Open to '+DEPT[d]+' as an adjacent branch.':'')+'</span>');}).join('');
+}
+function vBrowse(){
+  return '<h2>Browse opportunities</h2><input class="search" id="browse-search" type="search" placeholder="Search, for example GATE, embedded, site engineer" value="'+esc(browse.q)+'" aria-label="Search opportunities"><div class="chips"><button class="chip '+(browse.track?'':'on')+'" data-act="track" data-id="">All tracks</button>'+TRACK_ORDER.map(function(t){return '<button class="chip '+(browse.track===t?'on':'')+'" data-act="track" data-id="'+t+'">'+TRACK[t]+'</button>';}).join('')+'</div>'+(S.dept?'<label class="row meta"><input type="checkbox" id="browse-mine" '+(browse.mine?'checked':'')+'> Only show what is open to '+DEPT[S.dept]+'</label>':'<span class="meta">Choose your department in the top bar to filter this list.</span>')+'<div class="list" id="browse-list">'+browseList()+'</div>';
+}
+function skillList(o,kind){var l=o.skills.filter(function(s){return s[2]===kind;});return l.length?'<ul>'+l.map(function(s){return '<li>'+esc(SK[s[0]][0])+' <span class="meta">· '+LEVEL[s[1]]+'</span></li>';}).join('')+'</ul>':'';}
+function vOpp(id){
+  var o=OPP[id];if(!o)return '<h2>Not found</h2><a class="btn ghost" href="#browse">Browse all tracks</a>';
+  var p=S.profile,v=p?verdict(o,p):null,good=skillList(o,'g');
+  return '<div class="eyebrow">'+TRACK[o.t]+'</div><h2>'+esc(o.title)+'</h2><p class="lede">'+esc(o.sum)+'</p>'+
+  '<div class="card"><div class="row" style="justify-content:space-between"><strong>Your status</strong>'+pill(v)+'</div>'+(p?gauge(readiness(o,p)):'<span class="meta">The quiz gives you an eligibility verdict and a readiness score for this page.</span>')+'<div class="row"><a class="btn" href="'+(p?'#a-'+o.id:'#quiz')+'">'+(p?'See my skill gaps':'Take the quiz')+'</a></div></div>'+
+  '<div class="spec">'+
+  '<div><span class="k">Who can apply</span><div>'+o.d.map(function(d){return DEPT[d];}).join(', ')+(o.a.length?'<br><span class="meta">Also accepted in many cases: '+o.a.map(function(d){return DEPT[d];}).join(', ')+'</span>':'')+'<ul>'+(o.cgpa?'<li>CGPA of '+o.cgpa.toFixed(1)+' or more. '+CGPA_TYP+'.</li>':'')+(o.arrears?'<li>No standing arrears</li>':'')+o.checks.map(function(c){return '<li>'+esc(c)+'</li>';}).join('')+'</ul></div></div>'+
+  '<div><span class="k">Selection</span><ol>'+o.steps.map(function(s){return '<li>'+esc(s)+'</li>';}).join('')+'</ol></div>'+
+  '<div><span class="k">Calendar</span><div>'+esc(o.cal)+'</div></div>'+
+  '<div><span class="k">Entry pay</span><div>'+esc(o.pay)+'</div></div>'+
+  '<div><span class="k">Must-have skills</span>'+skillList(o,'m')+'</div>'+
+  (good?'<div><span class="k">Good to have</span>'+good+'</div>':'')+
+  '<div><span class="k">Official links</span><div>'+(o.src.length?o.src.map(function(s){return '<a href="'+s[1]+'" target="_blank" rel="noopener">'+esc(s[0])+'</a>';}).join(' · '):'Each recruiter\'s own careers page')+'<br><span class="meta">Last reviewed 13 Dec 2026</span></div></div>'+
+  '</div><div class="row"><a class="btn ghost" href="#browse">Back to browse</a></div>';
+}
+function stepRow(s,i,planIdx){
+  var k=SK[s.skill],res=resFor(s.skill);
+  return '<div class="step'+(s.done?' done':'')+'">'+(planIdx!=null?'<input type="checkbox" id="st-'+planIdx+'-'+i+'" data-act="tick" data-p="'+planIdx+'" data-i="'+i+'" '+(s.done?'checked':'')+' aria-label="Mark done">':'<span class="when">by '+fmt(s.due)+'</span>')+'<div><strong>'+esc(k[0])+'</strong> <span class="meta">· level '+s.from+' to '+s.to+' · about '+s.hours+' h'+(s.must?'':' · good to have')+(planIdx!=null?' · by '+fmt(s.due):'')+'</span><br><span class="meta">Proof: '+esc(k[3])+'.</span>'+(res.length?'<br><span class="meta">Learn: '+res.map(function(r){return '<a href="'+r[1]+'" target="_blank" rel="noopener">'+esc(r[0])+'</a>';}).join(' · ')+'</span>':'')+'</div></div>';
+}
+function vAdvisor(id){
+  var o=OPP[id],p=S.profile;if(!o)return vOpp(id);
+  if(!p)return '<h2>Skill gap advisor</h2>'+needQuiz('The advisor');
+  var v=verdict(o,p),rs=rules(o,p),rd=readiness(o,p),rm=roadmap(o,p),last=rm.length?rm[rm.length-1]:null;
+  var msg={ready:'You clear the rules and the skill bar. Use the checklist below and apply in the next window.',build:last?'You clear the rules. At '+p.hours+' hours a week you can close the gaps by '+fmt(last.due)+'.':'',fix:'One rule needs fixing first. It is step one of your plan.',no:'A rule you cannot change blocks this route. Three close alternatives are listed below.'}[v];
+  var h='<div class="eyebrow">Skill gap advisor · '+TRACK[o.t]+'</div><h2>'+esc(o.title)+'</h2><div class="banner '+VERDICT[v][1]+'"><h2>'+VERDICT[v][0]+'</h2><span>'+msg+'</span></div>'+gauge(rd);
+  h+='<div class="card"><strong>Eligibility rules</strong>'+rs.map(function(r){return '<div class="rule"><span class="dot '+r.st+'"></span><span>'+esc(r.label)+(r.st==='fail'?'<br><span class="meta">'+esc(r.fix)+'</span>':r.st==='check'?' <span class="meta">· confirm this yourself</span>':'')+'</span></div>';}).join('')+'</div>';
+  if(v==='no'){var alt=ranked(p).filter(function(x){return x.o.id!==o.id&&verdict(x.o,p)!=='no';}).slice(0,3);h+='<strong>Close alternatives</strong><div class="list">'+alt.map(function(x){return oppCard(x.o,p);}).join('')+'</div>';return h+'<div class="row"><a class="btn ghost" href="#o-'+o.id+'">Back to details</a></div>';}
+  h+='<div class="card"><strong>Skills this route needs</strong><span class="meta">Update a rating whenever you level up. '+LEVEL.map(function(l,i){return i+' '+l.toLowerCase();}).join(' · ')+'</span>'+o.skills.map(function(s){var hv=have(p,s[0]);return '<div class="skill"><div>'+esc(SK[s[0]][0])+'<small>Needs level '+s[1]+' ('+LEVEL[s[1]].toLowerCase()+')'+(s[2]==='m'?'':' · good to have')+(hv>=s[1]?' · met':'')+'</small></div>'+seg(s[0],hv)+'</div>';}).join('')+'</div>';
+  if(rm.length||v==='fix'){
+    h+='<div class="card"><strong>Your plan</strong>';
+    rs.forEach(function(r){if(r.st==='fail')h+='<div class="step"><span class="when">first</span><div><strong>'+esc(r.fix)+'</strong></div></div>';});
+    var b=[30,60,90,1e9],names=['Next 30 days','Days 31 to 60','Days 61 to 90','After 90 days'],bi=-1;
+    rm.forEach(function(s,i){var n=0;while(s.days>b[n])n++;if(n!==bi){bi=n;h+='<div class="bucket">'+names[n]+'</div>';}h+=stepRow(s,i,null);});
+    h+='</div>';
+  }else{h+='<div class="card"><strong>Application checklist</strong><div class="rule"><span class="dot check"></span><span>Read the current notification or job post end to end</span></div><div class="rule"><span class="dot check"></span><span>Keep mark sheets, community and ID certificates scanned and ready</span></div><div class="rule"><span class="dot check"></span><span>Update your resume with proof for each skill above</span></div><div class="rule"><span class="dot check"></span><span>Note the application window: '+esc(o.cal)+'</span></div></div>';}
+  var saved=S.plans.some(function(x){return x.opp===o.id;});
+  return h+'<div class="row noprint">'+(rm.length?'<button class="btn" data-act="saveplan" data-id="'+o.id+'">'+(saved?'Update my saved plan':'Save this plan')+'</button>':'')+'<a class="btn ghost" href="#o-'+o.id+'">Back to details</a></div>';
+}
+function planText(pl){var o=OPP[pl.opp];return 'My plan for: '+o.title+'\n'+pl.steps.map(function(s,i){return (i+1)+'. '+(s.done?'[done] ':'')+SK[s.skill][0]+' (level '+s.from+' to '+s.to+', about '+s.hours+' h) by '+fmt(s.due)+'\n   Proof: '+SK[s.skill][3];}).join('\n')+'\nMade with NexStep Engineering';}
+function vPlan(){
+  var p=S.profile,h='<h2>My plan</h2>';
+  if(!S.plans.length)return h+'<div class="card"><h3>No saved plans yet</h3><span class="meta">Open any opportunity, see your skill gaps and save the plan. It will appear here with a checklist.</span><div class="row"><a class="btn" href="'+(p?'#matches':'#quiz')+'">'+(p?'Go to my matches':'Take the quiz')+'</a><a class="btn ghost" href="#browse">Browse</a></div></div>';
+  S.plans.forEach(function(pl,pi){var o=OPP[pl.opp];if(!o)return;var done=pl.steps.filter(function(s){return s.done;}).length,txt=planText(pl);
+    h+='<div class="card"><div class="row" style="justify-content:space-between"><span class="eyebrow">'+TRACK[o.t]+' · saved '+fmt(pl.created)+'</span>'+pill(p?verdict(o,p):null)+'</div><h3><a href="#o-'+o.id+'">'+esc(o.title)+'</a></h3>'+(p?gauge(readiness(o,p)):'')+'<span class="meta">'+done+' of '+pl.steps.length+' steps done. Ticking a step raises that skill to its target level.</span>'+pl.steps.map(function(s,i){return stepRow(s,i,pi);}).join('')+
+    '<div class="row noprint"><button class="btn small" data-act="copy" data-p="'+pi+'">Copy plan as text</button><a class="btn ghost small" href="https://wa.me/?text='+encodeURIComponent(txt)+'" target="_blank" rel="noopener">Share on WhatsApp</a><a class="btn ghost small" href="#a-'+o.id+'">Re-check gaps</a><button class="btn ghost small" data-act="remove" data-p="'+pi+'">'+(armed===pi?'Tap again to remove':'Remove')+'</button></div><div id="copy-'+pi+'"></div></div>';});
+  return h;
+}
+
+/* ---------- Router and events ---------- */
+function view(){var h=(location.hash||'#home').slice(1);return h||'home';}
+function render(){
+  var v=view(),isHome=v==='home';
+  home.hidden=!isHome;app.hidden=isHome;
+  if(v!=='quiz')draft=null;
+  if(!isHome)app.innerHTML=v==='quiz'?vQuiz():v==='matches'?vMatches():v==='browse'?vBrowse():v==='plan'?vPlan():v.indexOf('o-')===0?vOpp(v.slice(2)):v.indexOf('a-')===0?vAdvisor(v.slice(2)):vBrowse();
+  document.querySelectorAll('#nav a').forEach(function(a){a.classList.toggle('on',a.getAttribute('data-v')===v);});
+  document.getElementById('dept-select').value=S.dept||'';
+  document.querySelectorAll('#home-depts .chip').forEach(function(c){c.classList.toggle('on',c.getAttribute('data-id')===S.dept);});
+}
+function go(h){if(location.hash===h)render();else location.hash=h;window.scrollTo(0,0);}
+function setDept(d){S.dept=d||null;if(S.profile&&d&&S.profile.dept!==d){S.profile.dept=d;}save();render();}
+window.addEventListener('hashchange',function(){armed=null;render();window.scrollTo(0,0);});
+document.getElementById('dept-select').addEventListener('change',function(e){setDept(e.target.value);});
+document.addEventListener('input',function(e){if(e.target.id==='browse-search'){browse.q=e.target.value;document.getElementById('browse-list').innerHTML=browseList();}});
+document.addEventListener('change',function(e){
+  var t=e.target;
+  if(t.id==='browse-mine'){browse.mine=t.checked;document.getElementById('browse-list').innerHTML=browseList();}
+  if(t.getAttribute('data-act')==='tick'){var pl=S.plans[+t.getAttribute('data-p')],s=pl.steps[+t.getAttribute('data-i')];s.done=t.checked;if(s.done&&S.profile){S.profile.skills[s.skill]=Math.max(have(S.profile,s.skill),s.to);}save();render();}
+});
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-act]');if(!t||t.tagName==='INPUT')return;
+  var a=t.getAttribute('data-act'),q=QS[step];
+  if(a==='dept'){setDept(t.getAttribute('data-id'));}
+  else if(a==='retake'){draft=null;}
+  else if(a==='pick'){draft[q.k]=t.getAttribute('data-v');if(step<QS.length-1)step++;render();window.scrollTo(0,0);}
+  else if(a==='rank'){var k=t.getAttribute('data-v'),i=draft.interests.indexOf(k);if(i>=0)draft.interests.splice(i,1);else if(draft.interests.length<3)draft.interests.push(k);render();}
+  else if(a==='pair'){draft.style[+t.getAttribute('data-i')]=t.getAttribute('data-v');render();}
+  else if(a==='back'){step=Math.max(0,step-1);render();window.scrollTo(0,0);}
+  else if(a==='next'){if(step<QS.length-1){step++;render();window.scrollTo(0,0);}else{S.profile=draft;S.dept=draft.dept;draft=null;save();go('#matches');}}
+  else if(a==='rate'){var id=t.getAttribute('data-id'),v=+t.getAttribute('data-v');if(draft&&view()==='quiz'){draft.skills[id]=v;}else if(S.profile){S.profile.skills[id]=v;save();}var y=window.scrollY;render();window.scrollTo(0,y);}
+  else if(a==='track'){browse.track=t.getAttribute('data-id');render();}
+  else if(a==='saveplan'){var oid=t.getAttribute('data-id'),pl={opp:oid,created:new Date().toISOString().slice(0,10),steps:roadmap(OPP[oid],S.profile)};S.plans=S.plans.filter(function(x){return x.opp!==oid;});S.plans.unshift(pl);save();go('#plan');}
+  else if(a==='remove'){var pi=+t.getAttribute('data-p');if(armed===pi){S.plans.splice(pi,1);armed=null;save();}else{armed=pi;}render();}
+  else if(a==='copy'){var n=+t.getAttribute('data-p'),txt=planText(S.plans[n]),box=document.getElementById('copy-'+n);
+    var fallback=function(){box.innerHTML='<textarea class="copy" id="copy-text-'+n+'" readonly aria-label="Plan text"></textarea>';box.firstChild.value=txt;box.firstChild.select();};
+    try{navigator.clipboard.writeText(txt).then(function(){t.textContent='Copied';},fallback);}catch(err){fallback();}}
+  else if(a==='clear'){if(t.getAttribute('data-armed')){S={dept:null,profile:null,plans:[]};try{localStorage.removeItem(KEY);}catch(err){}t.removeAttribute('data-armed');t.textContent='Cleared';go('#home');}else{t.setAttribute('data-armed','1');t.textContent='Tap again to clear everything';}}
+});
+window.__nexstep={OPPS:OPPS,SK:SK,verdict:verdict,readiness:readiness,matches:matches,roadmap:roadmap,rules:rules};
+render();
+})();
+</script>
+</body>
+</html>
